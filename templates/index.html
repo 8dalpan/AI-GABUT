@@ -1,0 +1,329 @@
+<!doctype html>
+<html>
+<head>
+<title>Nala VTuber</title>
+
+<style>
+
+body {
+  margin:0;
+  font-family:Arial;
+  background:linear-gradient(135deg,#1e1f29,#2b2d3a);
+  color:white;
+}
+
+.container{
+  display:flex;
+  height:100vh;
+}
+
+/* AVATAR AREA */
+.avatar-area{
+  width:40%;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+}
+
+.avatar-area img{
+
+  width:420px;
+
+  transition:0.2s;
+
+  animation:
+  float 4s ease-in-out infinite,
+  breathe 3s ease-in-out infinite;
+
+}
+
+/* FLOAT */
+@keyframes float{
+  0%,100%{transform:translateY(0px);}
+  50%{transform:translateY(-15px);}
+}
+
+/* BREATH */
+@keyframes breathe{
+  0%,100%{transform:scale(1);}
+  50%{transform:scale(1.03);}
+}
+
+/* CHAT AREA */
+.chat-area{
+  width:60%;
+  display:flex;
+  flex-direction:column;
+  background:rgba(0,0,0,0.3);
+  backdrop-filter:blur(10px);
+}
+
+/* CHAT BOX */
+.chat-box{
+  flex:1;
+  padding:20px;
+  overflow-y:auto;
+}
+
+/* USER CHAT */
+.bubble-user{
+
+  background:linear-gradient(45deg,#0084ff,#00c6ff);
+
+  padding:12px 18px;
+  margin:10px;
+
+  border-radius:18px;
+
+  margin-left:auto;
+
+  animation:fadeIn 0.2s;
+
+}
+
+/* NALA CHAT */
+.bubble-ai{
+
+  background:linear-gradient(45deg,#444654,#6b6d7a);
+
+  padding:12px 18px;
+  margin:10px;
+
+  border-radius:18px;
+
+  margin-right:auto;
+
+  animation:fadeIn 0.2s;
+
+}
+
+/* TYPING */
+.typing{
+  opacity:0.6;
+  margin:10px;
+}
+
+/* INPUT */
+.input-area{
+  padding:15px;
+  background:rgba(0,0,0,0.4);
+}
+
+input{
+
+  width:80%;
+  padding:12px;
+
+  border-radius:10px;
+  border:none;
+
+  background:white;
+  color:black;
+
+}
+
+button{
+
+  padding:12px 20px;
+  margin-left:10px;
+
+  border-radius:10px;
+  border:none;
+
+  background:linear-gradient(45deg,#19c37d,#00ffa6);
+
+  cursor:pointer;
+
+}
+
+/* FADE */
+@keyframes fadeIn{
+
+  from{
+    opacity:0;
+    transform:translateY(10px);
+  }
+
+  to{
+    opacity:1;
+    transform:translateY(0);
+  }
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="avatar-area">
+
+<img id="avatar" src="/static/avatar_idle.png">
+
+</div>
+
+<div class="chat-area">
+
+<div class="chat-box" id="chatbox"></div>
+
+<div class="input-area">
+
+<input id="input" placeholder="Tanya Nala...">
+
+<button onclick="send()">Send</button>
+
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+let avatar = document.getElementById("avatar");
+
+let talking = false;
+let blinking = true;
+
+/* ========================= */
+/* IDLE HEAD MOVEMENT */
+/* ========================= */
+
+let headX = 0;
+let headY = 0;
+
+setInterval(()=>{
+
+  if(!talking){
+
+    headX = Math.sin(Date.now()/800)*5;
+    headY = Math.cos(Date.now()/1000)*5;
+
+    avatar.style.transform =
+    `translate(${headX}px,${headY}px) scale(1.02)`;
+
+  }
+
+},30);
+
+/* ========================= */
+/* BLINK SYSTEM */
+/* ========================= */
+
+setInterval(()=>{
+
+  if(blinking && !talking){
+
+    avatar.src="/static/avatar_happy.png";
+
+    setTimeout(()=>{
+      avatar.src="/static/avatar_idle.png";
+    },150);
+
+  }
+
+},4000);
+
+/* ========================= */
+/* TALK ANIMATION LOOP */
+/* ========================= */
+
+let talkLoop;
+
+function startTalking(){
+
+  talking=true;
+  blinking=false;
+
+  talkLoop = setInterval(()=>{
+
+    avatar.src="/static/avatar_talk.png";
+
+    setTimeout(()=>{
+      avatar.src="/static/avatar_idle.png";
+    },150);
+
+  },300);
+
+}
+
+function stopTalking(){
+
+  talking=false;
+  blinking=true;
+
+  clearInterval(talkLoop);
+
+  avatar.src="/static/avatar_idle.png";
+
+}
+
+/* ========================= */
+/* SEND MESSAGE */
+/* ========================= */
+
+function send(){
+
+  let input=document.getElementById("input");
+
+  let msg=input.value;
+
+  if(msg=="")return;
+
+  let chatbox=document.getElementById("chatbox");
+
+  chatbox.innerHTML+=`<div class="bubble-user">${msg}</div>`;
+
+  chatbox.innerHTML+=
+  `<div class="typing" id="typing">
+  Nala sedang mengetik...
+  </div>`;
+
+  startTalking();
+
+  fetch("/chat",{
+
+    method:"POST",
+
+    headers:{
+      "Content-Type":"application/json"
+    },
+
+    body:JSON.stringify({
+      message:msg
+    })
+
+  })
+  .then(r=>r.json())
+  .then(data=>{
+
+    document.getElementById("typing").remove();
+
+    chatbox.innerHTML+=
+    `<div class="bubble-ai">${data.reply}</div>`;
+
+    stopTalking();
+
+    chatbox.scrollTop=chatbox.scrollHeight;
+
+  });
+
+  input.value="";
+
+}
+
+/* ENTER KEY */
+document.getElementById("input")
+.addEventListener("keypress",function(e){
+
+  if(e.key==="Enter")send();
+
+});
+
+</script>
+
+</body>
+</html>
